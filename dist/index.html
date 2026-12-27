@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"><meta name="theme-color" content="#152d31"><title>洗毯日记 · 深度清洗与无尽模式</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{color-scheme:dark;--mint:#86ffdf;--fog:#0b2028cf;--hair:1px solid #e8ffff42;--sp:clamp(14px,2.6vw,38px)}
+html,body{margin:0;width:100%;height:100%;background:#183336;color:#fff;overscroll-behavior:none;overflow:hidden;user-select:none;-webkit-user-select:none;font:16px/1.4 system-ui,"Microsoft YaHei",sans-serif}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+button:focus-visible{outline:3px solid var(--mint);outline-offset:3px}
+button:active{transform:scale(.95)}
+button:hover{filter:brightness(1.18)}
+svg{width:24px;height:24px;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;fill:none;stroke:currentColor;flex:none}
+[hidden]{display:none!important}
+#play{position:absolute;inset:0;touch-action:none;cursor:grab;outline:none}
+#play:active{cursor:grabbing}
+#play canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#play:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(#00142055,#00142000 21%,transparent 69%,#04121b52),radial-gradient(ellipse at center,#0000 52%,#0c17202b 100%)}
+.hud{position:absolute;inset:max(env(safe-area-inset-top),var(--sp)) var(--sp) max(env(safe-area-inset-bottom),var(--sp));pointer-events:none}
+.hud button{pointer-events:auto}
+.glass{background:linear-gradient(135deg,#0c2029e3,#0d212bb5);border:var(--hair);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 6px 20px #08152029,inset 0 1px #ffffff18}
+#info{display:flex;align-items:center;text-align:left;padding:10px 19px 10px 11px;gap:13px;border-radius:23px}
+#badge{width:46px;height:54px;border-radius:13px;box-shadow:0 0 0 1px #ffffff63;object-fit:cover}
+#name{font-weight:750;letter-spacing:1px;font-size:19px}
+#sub{display:flex;align-items:center;gap:9px;font-size:13px;color:#d4e8ec;margin-top:4px}
+#lv{font-weight:800;color:var(--mint)}
+#sub i{display:inline-block;width:1px;background:#ffffff54;height:11px}
+#clean{position:absolute;top:0;left:50%;transform:translateX(-50%);padding:11px 19px 15px;border-radius:21px;width:clamp(232px,24vw,360px)}
+.line{display:flex;align-items:center;gap:7px;font-size:15px;font-weight:600}
+.line svg{color:var(--mint);width:20px}
+#percent{font:bold 23px/1.15 system-ui;margin-left:auto;font-variant-numeric:tabular-nums}
+#percent small{font-size:15px;padding-left:2px}
+#bar{overflow:hidden;height:8px;border-radius:12px;background:#e3f5ff32;margin-top:9px}
+#fill{height:100%;border-radius:12px;width:0;background:linear-gradient(90deg,#32c1ca,#8afcd6);transition:width .13s}
+#actions{display:flex;gap:9px;position:absolute;right:0;top:0}
+.circle{width:50px;height:50px;display:grid;place-items:center;border-radius:50%}
+#mapWrap{position:absolute;left:0;bottom:0;padding:7px;border-radius:15px}
+#map{display:block;width:clamp(48px,4.8vw,76px);height:auto;border-radius:9px}
+#help,#note{position:absolute;bottom:3%;left:50%;transform:translateX(-50%);white-space:nowrap;transition:opacity .32s;display:flex;align-items:center;gap:10px;font-size:15px;font-weight:600;padding:12px 22px;border-radius:99px}
+#help svg{color:var(--mint);animation:push 2s ease-in-out infinite}
+#note{background:#071d29de;bottom:16%;opacity:0}
+#help.off{opacity:0}
+#note.show{opacity:1}
+@keyframes push{0%,100%{transform:translateY(3px)}45%{transform:translateY(-4px)}}
+#mode{position:absolute;bottom:0;right:0;display:flex;align-items:center;gap:9px;border-radius:20px;padding:14px 19px;font-weight:650}
+#mode[aria-pressed=true]{background:var(--mint);color:#073838}
+#find{position:absolute;bottom:76px;right:0;border-radius:20px;padding:12px 16px}
+#overlay{position:absolute;inset:0;background:#09181fb0;backdrop-filter:blur(9px);display:grid;place-items:center;padding:16px;touch-action:pan-y}
+.sheet{position:relative;max-height:96dvh;overflow:auto;width:min(680px,100%);background:linear-gradient(148deg,#203e45,#10252f 69%);border:var(--hair);border-radius:28px;padding:28px;box-shadow:0 24px 120px #03091773;scrollbar-width:thin}
+.sheet.compact{width:min(440px,100%);text-align:center;padding:34px}
+.sheet h2{margin:0;font-size:25px;letter-spacing:1px}
+.sheet p{font-size:15px;color:#d0e2e3;margin:10px auto 21px;line-height:1.7}
+.sheet .close{position:absolute;top:15px;right:15px;background:#ffffff10;width:40px;height:40px;display:grid;place-items:center;border-radius:50%}
+#rugs{display:grid;gap:11px;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:20px}
+.card{border:1px solid #ffffff24;background:#ffffff0b;padding:6px 6px 11px;text-align:left;border-radius:15px;overflow:hidden}
+.card.current{border-color:var(--mint);background:#82f7dc19}
+.card div{height:clamp(76px,13vh,142px);border-radius:10px;position:relative;background-size:cover;background-position:center}
+.card b,.card small{display:block;margin:5px 4px 0}
+.card b{font-size:16px;white-space:nowrap}
+.card small{font-size:13px;color:#bacdd0}
+.card div span{position:absolute;top:6px;left:6px;background:#091920df;border-radius:20px;padding:3px 9px;font:bold 14px system-ui}
+.card em{position:absolute;right:5px;bottom:5px;color:#143e37;background:var(--mint);border-radius:50%;width:22px;height:22px;text-align:center;font-style:normal;font-weight:900}
+.main,.minor{display:block;width:100%;border-radius:16px;padding:14px;margin-top:10px;background:var(--mint);color:#133a3c;font-size:17px;font-weight:750}
+.minor{background:#ffffff10;color:#eefbff;font-size:16px;border:1px solid #ffffff1c}
+.hero{height:clamp(130px,43dvh,440px);aspect-ratio:1/2;background-size:cover;background-position:center;border-radius:9px;margin:0 auto 18px;box-shadow:0 10px 30px #020a0e69,0 0 0 1px #fff4}
+.card.portrait{grid-column:1/-1;display:grid;grid-template-columns:40% 1fr;grid-template-rows:1fr 1fr;column-gap:clamp(10px,2vw,20px);background:linear-gradient(106deg,#fff1,#ffad8740);padding-bottom:6px}
+.card.portrait div{grid-row:span 2;height:clamp(90px,14vh,156px);background-position:50% 51%}
+.card.portrait b{align-self:end;font-size:clamp(15px,2vw,21px);color:#fff1dc}
+.card.portrait small{color:#ffdebc;font-size:clamp(12px,1.6vw,15px)}
+.tag{color:var(--mint);font-size:14px;margin:8px;letter-spacing:2px}
+#loading{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:#112f37;color:#def8ed;font-size:18px}
+#loading b{font-size:27px;margin-bottom:12px}
+@media(max-width:780px){
+:root{--sp:14px}
+#clean{top:73px;left:2px;transform:none;width:calc(100% - 4px);padding:0;border:none;background:none;box-shadow:none;backdrop-filter:none}
+.line{font-size:13px;text-shadow:0 2px 5px #04111d}.line svg{width:16px;height:18px}
+#percent{font-size:18px}#bar{height:6px;margin-top:6px;background:#07263379}
+#info{padding:7px 12px 7px 8px;gap:9px;border-radius:16px}#badge{width:39px;height:45px;border-radius:10px}
+#sub{font-size:12px;margin-top:2px;gap:6px}#name{font-size:16px}
+#actions{gap:6px;top:5px}.circle{width:41px;height:41px}.circle svg{width:20px}
+#mode{padding:10px;font-size:13px;flex-direction:column;gap:2px;border-radius:17px}
+#find{font-size:13px;bottom:86px;padding:10px}
+#help{bottom:14%;font-size:14px;padding:10px 14px}
+#note{font-size:14px;padding:9px 14px;bottom:23%}
+.sheet,.sheet.compact{padding:19px 14px;border-radius:22px}.sheet.compact{padding:27px 20px}
+#rugs{gap:6px}.card{padding:4px 4px 7px;border-radius:11px}.card b{font-size:13px}.card small{font-size:11px}.card div{height:clamp(75px,16vh,152px)}.sheet h2{font-size:22px}
+}
+@media(max-height:520px){.hud{inset:9px 14px}#clean{top:0;left:50%;width:28vw;transform:translateX(-50%)}#help{bottom:0}#map{width:37px}.card div{height:72px}#note{bottom:22%}}
+@media(max-width:385px){#badge{display:none}#actions{gap:4px}.circle{width:36px;height:36px}#info{padding:7px 11px}#name{font-size:14px}#sub{font-size:11px}}
+@media(max-height:520px) and (max-width:670px){#badge{display:none}#name{font-size:14px}#sub{font-size:10px}#clean{width:24vw}.circle{width:35px;height:35px}}
+#phase{margin-left:5px;color:var(--mint);font-size:13px;background:none;padding:0}
+#guide{position:absolute;top:calc(100% + 10px);left:50%;transform:translateX(-50%);background:#0d2734d9;color:white;border-radius:20px;white-space:nowrap;font-size:14px;padding:7px 14px;box-shadow:0 2px 6px #0001}
+#guide:active{transform:translateX(-50%) scale(.96)}
+#steps{display:flex;gap:5px;background:#102834e8;border:1px solid #f4ffff32;padding:6px;position:absolute;bottom:0;left:50%;transform:translateX(-50%);border-radius:22px;max-width:100%;pointer-events:auto;box-shadow:0 7px 24px #00172833}
+#steps button{display:flex;align-items:center;justify-content:center;border-radius:16px;padding:13px 17px;gap:7px;font-size:15px;font-weight:700;white-space:nowrap;background:#ffffff0c;color:#acc2c8}
+#steps .past{color:#79ddc6;background:none}
+#steps .using{background:#b9f4f1;color:#0d3334}
+#steps .pick,#guide.ready{background:#ffda8a;color:#30200c;animation:beacon 1.4s ease-in-out infinite}
+#phase.ready{color:#ffde92}
+@keyframes beacon{50%{box-shadow:0 0 0 4px #ffd56c44}}
+@media(max-width:920px){#steps button{flex-direction:column;padding:7px 11px;gap:3px;font-size:12px}#steps{gap:4px}#phase{font-size:12px}}
+@media(max-width:615px){
+ #guide{font-size:12px;top:calc(100% + 8px);max-width:98%;white-space:normal;padding:7px 12px}
+ .hud.multi #mapWrap,.hud.multi #mode{bottom:83px}
+ .hud.multi #find{bottom:164px}
+ .hud.multi #note{bottom:32%;font-size:13px;white-space:normal;text-align:center;width:max-content;max-width:96%}
+ #steps{width:max-content;padding:4px;gap:2px;border-radius:18px}
+ #steps button{padding:8px 9px;min-width:59px}
+}
+@media(max-width:365px){#steps button{padding:7px 6px;min-width:48px;font-size:11px}}
+@media(max-height:520px){#steps button{padding:6px 10px;font-size:12px}#steps svg{width:18px;height:18px}#guide{display:none}#phase{font-size:11px;white-space:nowrap}.line{gap:3px}.line svg{display:none}.hud.multi #note{bottom:30%}#percent{font-size:15px}}
+#infinite{color:var(--mint);display:flex;align-items:center;gap:7px;padding:0 16px;height:50px;border-radius:26px;font-weight:650}
+#infinite svg{width:29px;height:19px;stroke-width:2.3}
+#infinite[aria-pressed=true]{background:var(--mint);color:#103f43}
+#handoff{z-index:1}
+#rugs{margin-top:10px}
+.sectionTitle{margin-top:21px;display:flex;align-items:center;justify-content:space-between;font-weight:650;font-size:17px}
+.sectionTitle span{font-size:14px;color:#b9d7dc;font-weight:400}
+.endlessTile{margin-top:17px;display:flex;width:100%;align-items:center;gap:16px;position:relative;text-align:left;border-radius:17px;overflow:hidden;
+ padding:17px 19px;border:1px solid #8fffe484;background:linear-gradient(92deg,#164b50 5%,#144e51ed 40%,#0b3945b8 87%),url(loom2.png) 25% 47% / 150% auto}
+.endlessTile>svg{width:46px;height:32px;color:var(--mint);stroke-width:2.5}
+.endlessTile b{font-size:19px;letter-spacing:1px}
+.endlessTile small{display:block;color:#d9f6f1;font-size:14px;margin-top:3px}
+.endlessTile strong{margin-left:auto;font-size:15px;color:#0a3837;background:var(--mint);border-radius:19px;padding:8px 19px;white-space:nowrap}
+.card small{font-size:14px}
+.sheet{max-height:calc(100dvh - 32px)}
+#sub{font-variant-numeric:tabular-nums}
+@media(max-width:1080px){#infinite span{display:none}#infinite{width:50px;justify-content:center;padding:0}}
+@media(max-width:780px){
+ #infinite{width:41px;height:41px}#infinite svg{width:24px}
+ .card small{font-size:12px}.card div{height:clamp(74px,13vh,140px)}
+ .endlessTile{gap:9px;padding:14px 10px}.endlessTile b{font-size:17px}
+ .endlessTile>svg{width:31px}.endlessTile small{font-size:12px}.endlessTile strong{font-size:14px;padding:7px 13px}
+ #info{max-width:calc(100% - 190px)}
+ #sub{white-space:nowrap}#name{font-size:15px}
+}
+@media(max-width:455px){
+ #badge{display:none}#actions{gap:4px}.circle,#infinite{width:38px;height:38px}
+ #info{max-width:calc(100% - 168px);padding:9px 10px}#sub{font-size:11px}
+ #note{max-width:90%;white-space:normal;text-align:center;width:max-content}
+}
+@media(max-width:370px){
+ #actions{gap:3px}.circle,#infinite{width:33px;height:36px}
+ #info{max-width:calc(100% - 145px);padding:8px 6px}#sub{gap:4px}#name{font-size:14px;letter-spacing:0}
+ .endlessTile>svg{display:none}
+}
+@media(max-height:520px) and (min-width:456px){#info{max-width:33%}.circle,#infinite{width:36px;height:36px}#actions{gap:4px}#infinite span{display:none}#infinite{padding:0;justify-content:center}}
+@media(prefers-reduced-motion:reduce){#steps .pick,#guide.ready,#help svg{animation:none}}
+#guide{width:max-content;max-width:min(86vw,440px);text-align:center}
+ .card .measure{display:inline;white-space:nowrap}.card .spacer{font-style:normal}
+ @media(max-width:780px){.card .measure{display:block}.card .spacer{display:none}.card small{line-height:1.45}.card.portrait small{line-height:1.6}}
+ @media(min-width:781px) and (max-height:745px){
+ .sheet:not(.compact){padding:20px 25px}
+ .card div{height:clamp(67px,11.1vh,86px)}
+ .card.portrait div{height:clamp(74px,12vh,97px)}
+ .card small,.card b{margin-top:3px}.card{padding-bottom:8px}
+ .endlessTile{padding:13px 18px;margin-top:12px}.sectionTitle{margin-top:13px}
+ }
+ @media(max-width:365px){#info{max-width:calc(100% - 142px)}#sub{font-size:10.5px}}
+@media(max-height:520px) and (min-width:456px) and (max-width:620px){
+ #clean{top:57px;width:94vw}#actions{top:1px}#info{max-width:55%;padding:7px 11px}#sub{font-size:11px}
+ #guide{display:none}.hud.multi #mapWrap,.hud.multi #mode{bottom:0}.hud.multi #find{bottom:78px}
+ #steps{max-width:calc(100% - 150px)}#steps button{min-width:0;padding:5px}
+}
+@media(max-width:360px){#sub{letter-spacing:-.24px}.card small{font-size:11px}}
+#survey{position:absolute;left:0;bottom:calc(clamp(48px,4.8vw,76px)*2 + 25px);border-radius:15px;min-width:calc(clamp(48px,4.8vw,76px) + 16px);padding:7px 5px;font-size:14px}
+#survey:disabled{opacity:.45}
+.sheet.atlas{display:flex;align-items:center;flex-direction:column;text-align:center;width:min(95vw,520px);padding:18px}
+.sheet.atlas p{margin:5px 0 11px;font-size:14px}
+#atlasMap{height:min(66vh,132vw);width:auto;max-width:100%;cursor:crosshair;border-radius:4px;box-shadow:0 0 0 1px #fff5,0 12px 16px #0003}
+#atlasMap+button{margin-top:12px;padding:10px 14px}
+@media(max-width:615px) and (min-height:521px){.hud.multi #survey{bottom:204px}}
+@media(max-height:520px){#survey{bottom:98px;min-width:53px;padding:5px}#atlasMap{height:51vh}.sheet.atlas{padding:10px}.sheet.atlas h2{font-size:18px}}
+#roomTabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:13px 0}
+#roomTabs button{border-radius:12px;color:#d5e7e9;padding:9px 0;font-size:15px;background:#ccfffa0d;border:1px solid #ebffff1e}
+#roomTabs button[aria-pressed=true]{color:#113635;font-weight:750;background:var(--mint)}
+#roomTabs button:hover,.card:hover{border-color:var(--mint)}
+.card div span{font-size:12px;letter-spacing:.4px;background:#0c202ad9}
+@media(max-width:540px){
+ #roomTabs{gap:3px;margin:10px 0}#roomTabs button{font-size:13px;border-radius:9px}
+ .card div span{font-size:10px;letter-spacing:0;top:3px;left:3px;padding:2px 5px}
+ .card b,.card small{margin-left:2px;margin-right:0}
+}
+@media(max-width:360px){.card b{font-size:12px}.card .measure{font-size:10px}}
+</style>
+</head>
+<body>
+<div id="play" tabindex="0" aria-label="第一人称洗地毯。按住拖动，或使用 WASD 和方向键"><canvas id="world"></canvas><canvas id="fx"></canvas><canvas id="handoff" width="1" height="1" hidden></canvas></div>
+<div class="hud">
+<button class="glass" id="info" aria-label="查看关卡"><canvas id="badge" width="92" height="108"></canvas><div><div id="name"></div><div id="sub"><span id="lv"></span><i></i><span id="dirt"></span></div></div></button>
+<div id="clean" class="glass"><div class="line"><svg viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 1C10 5 4 11 4 15a8 8 0 0 0 16 0c0-4-6-10-8-14"/><path d="M8 15q0 3 3 4" stroke="#18383b"/></svg>洁净度<button id="phase" hidden></button><span id="percent">0<small>%</small></span></div><div id="bar"><div id="fill"></div></div><button id="guide" hidden></button></div>
+<nav id="steps" hidden aria-label="清洗工具"></nav>
+<nav id="actions"><button id="infinite" class="glass" title="无尽模式" aria-label="无尽模式" aria-pressed="false"><svg viewBox="0 0 34 20"><path d="M17 10C10 0 2 1 2 10s8 10 15 0 15-9 15 0-8 10-15 0Z"/></svg><span>无尽模式</span></button><button id="levels" class="circle glass" aria-label="选关" title="选关"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg></button><button id="sound" class="circle glass" aria-label="水声"></button><button id="pause" class="circle glass" aria-label="暂停" title="暂停"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="3.5" height="16" rx="1" fill="currentColor"/><rect x="14.5" y="4" width="3.5" height="16" rx="1" fill="currentColor"/></svg></button></nav>
+<button id="survey" class="glass" title="查看全毯 · M" aria-label="查看全毯">全毯</button>
+<button id="mapWrap" class="glass" title="定位未洗区域" aria-label="定位未洗区域"><canvas id="map" width="140" height="280"></canvas></button>
+<div id="help" class="glass"><svg viewBox="0 0 24 24"><path d="m6 8 6-6 6 6M12 3v12M6 13a7 7 0 1 0 12 0"/></svg>按住推拉，点「全毯」换位置</div>
+<div id="note" role="status"></div>
+<button id="find" class="glass" hidden>找漏洗处</button>
+<button id="mode" class="glass" aria-pressed="false" title="切换增强刮吸"><svg viewBox="0 0 24 24"><path d="m3 7 5-4 5 6-4 3Z M13 10l7-2M12 13l8 3m-11-1 2 6m5-8 6 1M6 10l-4 6"/></svg><span>增强刮吸</span></button>
+</div>
+<div id="overlay" hidden><section class="sheet" role="dialog" aria-modal="true" aria-labelledby="heading"></section></div>
+<div id="loading"><b>洗毯日记</b><span>铺好地毯，准备冲洗…</span></div>
+<script src="surface.js"></script><script src="venues.js"></script><script src="loom.js"></script><script src="motion.js"></script><script src="contact.js"></script><script src="liquid.js"></script><script src="water.js"></script><script src="workshop.js"></script><script src="tools.js"></script><script src="overview.js"></script><script src="game.js"></script>
+</body></html>
